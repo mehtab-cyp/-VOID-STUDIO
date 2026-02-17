@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VOID STUDIO — We Build Digital Worlds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ════════════════════════════════════════════
+   TOKENS
+════════════════════════════════════════════ */
+:root{
+  --bg:#03030a;
+  --bg2:#060612;
+  --s1:#0b0b1e;
+  --s2:#0f0f24;
+  --b1:#161630;
+  --edge:#ffffff0f;
+  --blue:#1e6bff;
+  --blue2:#4a8dff;
+  --cyan:#00e5ff;
+  --cyan2:#80f0ff;
+  --white:#f0f0ff;
+  --dim:#444466;
+  --muted:#8888aa;
+  --glow1:rgba(30,107,255,.4);
+  --glow2:rgba(0,229,255,.3);
+  --r:4px;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;font-size:16px;}
+
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:'Archivo',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ════════════════════════════════════════════
+   CURSOR — MAGNETIC DESIGN
+════════════════════════════════════════════ */
+#C{position:fixed;z-index:9999;pointer-events:none;top:0;left:0;}
+#Cdot{position:absolute;width:8px;height:8px;background:var(--cyan);border-radius:50%;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s;}
+#Cring{position:absolute;width:44px;height:44px;border:1px solid rgba(30,107,255,.6);border-radius:50%;transform:translate(-50%,-50%);transition:width .35s var(--ease),height .35s var(--ease),opacity .35s,border-color .35s;}
+#Ctext{position:absolute;font-family:'DM Mono';font-size:9px;letter-spacing:.1em;color:var(--cyan);opacity:0;transform:translate(-50%,-50%);white-space:nowrap;transition:opacity .3s;}
+body.cursor-hover #Cdot{width:6px;height:6px;background:var(--blue2);}
+body.cursor-hover #Cring{width:70px;height:70px;border-color:var(--cyan);opacity:.8;}
+body.cursor-hover #Ctext{opacity:1;}
+
+/* ════════════════════════════════════════════
+   WEBGL CANVAS BG
+════════════════════════════════════════════ */
+#glbg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ════════════════════════════════════════════
+   NOISE + VIGNETTE
+════════════════════════════════════════════ */
+.noise{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+.vignette{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(3,3,10,.7) 100%);}
+
+/* ════════════════════════════════════════════
+   NAV
+════════════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 56px;
+  transition:background .4s,backdrop-filter .4s;
+}
+nav.scrolled{background:rgba(3,3,10,.92);backdrop-filter:blur(18px);border-bottom:1px solid var(--edge);}
+
+.nav-logo{
+  font-family:'Archivo Black';font-size:20px;letter-spacing:6px;
+  color:var(--white);position:relative;z-index:1;text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.nav-logo-dot{width:8px;height:8px;background:var(--cyan);border-radius:50%;animation:logoBlink 2s infinite;}
+@keyframes logoBlink{0%,100%{opacity:1;box-shadow:0 0 0 rgba(0,229,255,0);}50%{opacity:.4;box-shadow:0 0 12px var(--cyan);}}
+
+.nav-center{display:flex;gap:40px;list-style:none;}
+.nav-center a{
+  color:var(--muted);text-decoration:none;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+  transition:color .2s;position:relative;padding-bottom:2px;
+}
+.nav-center a::after{content:'';position:absolute;bottom:0;left:0;width:0;height:1px;background:var(--cyan);transition:width .3s var(--ease);}
+.nav-center a:hover{color:var(--white);}
+.nav-center a:hover::after{width:100%;}
+
+.nav-btn{
+  font-family:'DM Mono';font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(0,229,255,.3);background:rgba(0,229,255,.04);
+  padding:11px 26px;cursor:none;transition:all .25s;
+  position:relative;overflow:hidden;
+}
+.nav-btn::before{content:'';position:absolute;inset:0;background:var(--cyan);transform:translateY(101%);transition:transform .3s var(--ease);z-index:-1;}
+.nav-btn:hover{color:var(--bg);border-color:var(--cyan);}
+.nav-btn:hover::before{transform:translateY(0);}
+
+/* ════════════════════════════════════════════
+   HERO
+════════════════════════════════════════════ */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  justify-content:flex-end;padding:0 56px 80px;
+  position:relative;z-index:10;
+  overflow:hidden;
+}
+
+/* Giant glowing lines behind hero text */
+.hero-lines{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  pointer-events:none;overflow:hidden;
+}
+.hero-line{
+  position:absolute;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(30,107,255,.4),transparent);
+  width:60%;animation:lineSweep 6s var(--ease) infinite;
+}
+.hero-line:nth-child(1){top:22%;left:-20%;animation-delay:0s;}
+.hero-line:nth-child(2){top:55%;left:10%;width:80%;animation-delay:1.5s;opacity:.5;}
+.hero-line:nth-child(3){top:78%;left:-30%;width:50%;animation-delay:3s;opacity:.3;}
+@keyframes lineSweep{from{transform:translateX(-60%)}to{transform:translateX(200%)}}
+
+.hero-tag{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:'DM Mono';font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--cyan);margin-bottom:32px;
+  animation:fadeUp .8s .2s ease both;
+}
+.hero-tag-line{width:36px;height:1px;background:var(--cyan);}
+.hero-tag-dot{width:5px;height:5px;background:var(--cyan);border-radius:50;animation:logoBlink 1.5s infinite;}
+
+.hero-headline{
+  font-family:'Archivo Black';
+  font-size:clamp(70px,13vw,190px);
+  line-height:.88;letter-spacing:-3px;
+  margin-bottom:0;
+  position:relative;
+}
+.hero-headline .word{overflow:hidden;display:block;}
+.hero-headline .word span{
+  display:block;
+  animation:wordReveal .9s var(--ease) both;
+}
+.hero-headline .w1 span{animation-delay:.1s;}
+.hero-headline .w2 span{animation-delay:.22s;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.25);}
+.hero-headline .w3 span{animation-delay:.34s;}
+.hero-headline .w4 span{
+  animation-delay:.46s;
+  background:linear-gradient(90deg,var(--blue2),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+@keyframes wordReveal{from{transform:translateY(110%);opacity:0;}to{transform:translateY(0);opacity:1;}}
+
+.hero-bottom{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-top:48px;
+  animation:fadeUp .8s .7s ease both;
+}
+.hero-desc{max-width:400px;color:var(--muted);font-size:14px;line-height:1.8;font-weight:300;}
+.hero-desc strong{color:var(--white);font-weight:500;}
+
+.hero-actions{display:flex;flex-direction:column;align-items:flex-end;gap:20px;}
+.hero-cta-main{
+  font-family:'Archivo Black';font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--bg);background:var(--white);
+  padding:18px 40px;text-decoration:none;cursor:none;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);
+  transition:background .25s,box-shadow .25s,transform .15s;
+  display:inline-block;
+}
+.hero-cta-main:hover{background:var(--cyan);box-shadow:0 0 60px var(--glow2);transform:translateY(-2px);}
+.hero-scroll{display:flex;align-items:center;gap:10px;font-family:'DM Mono';font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);}
+.hero-scroll-track{width:1px;height:48px;background:var(--dim);position:relative;overflow:hidden;}
+.hero-scroll-track::after{content:'';position:absolute;top:0;left:0;width:100%;height:50%;background:var(--cyan);animation:scrollDrop 1.8s ease infinite;}
+@keyframes scrollDrop{0%{transform:translateY(-100%)}100%{transform:translateY(300%)}}
+
+/* Hero counter */
+.hero-counter{
+  position:absolute;right:56px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:4px;
+  font-family:'DM Mono';font-size:10px;letter-spacing:.15em;
+  color:var(--dim);
+  animation:fadeUp .8s .9s ease both;
+}
+.hero-counter-num{font-size:42px;font-family:'Archivo Black';letter-spacing:-2px;
+  background:linear-gradient(180deg,var(--white),var(--dim));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+/* ════════════════════════════════════════════
+   CLIENTS TRUST BAR
+════════════════════════════════════════════ */
+#clients{
+  position:relative;z-index:10;
+  border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);
+  padding:0;overflow:hidden;background:rgba(6,6,18,.7);
+  backdrop-filter:blur(10px);
+}
+.clients-inner{display:flex;align-items:center;}
+.clients-label{
+  flex-shrink:0;padding:22px 40px 22px 56px;
+  font-family:'DM Mono';font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--dim);border-right:1px solid var(--edge);white-space:nowrap;
+}
+.clients-track-wrap{overflow:hidden;flex:1;}
+.clients-track{display:flex;animation:clientScroll 22s linear infinite;}
+.client-item{
+  flex-shrink:0;padding:22px 48px;
+  font-family:'Archivo Black';font-size:13px;letter-spacing:.25em;text-transform:uppercase;
+  color:var(--dim);transition:color .3s;white-space:nowrap;
+  display:flex;align-items:center;gap:16px;
+}
+.client-item:hover{color:var(--white);}
+.client-sep{width:3px;height:3px;background:var(--b1);border-radius:50%;flex-shrink:0;}
+@keyframes clientScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ════════════════════════════════════════════
+   SECTION COMMONS
+════════════════════════════════════════════ */
+.section-eyebrow{
+  display:flex;align-items:center;gap:12px;
+  font-family:'DM Mono';font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);
+  margin-bottom:20px;
+}
+.section-eyebrow::before{content:'';width:28px;height:1px;background:var(--cyan);}
+
+.reveal{opacity:0;transform:translateY(36px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal.on{opacity:1;transform:none;}
+.reveal-l{opacity:0;transform:translateX(-40px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal-l.on{opacity:1;transform:none;}
+.reveal-r{opacity:0;transform:translateX(40px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal-r.on{opacity:1;transform:none;}
+
+/* ════════════════════════════════════════════
+   ABOUT — SPLIT LAYOUT
+════════════════════════════════════════════ */
+#about{
+  padding:160px 56px;position:relative;z-index:10;
+  display:grid;grid-template-columns:1fr 1fr;gap:0;
+  min-height:100vh;align-items:center;
+}
+
+.about-left{padding-right:80px;border-right:1px solid var(--edge);}
+.about-right{padding-left:80px;}
+
+.about-h2{
+  font-family:'Archivo Black';font-size:clamp(44px,5vw,72px);
+  line-height:1.0;letter-spacing:-1.5px;margin-bottom:32px;
+}
+.about-h2 .hl{color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.2);}
+.about-h2 .hb{
+  background:linear-gradient(90deg,var(--blue2) 0%,var(--cyan) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+
+.about-p{color:var(--muted);font-size:15px;line-height:1.85;font-weight:300;margin-bottom:20px;}
+.about-p strong{color:var(--white);font-weight:500;}
+
+.about-cta{
+  display:inline-flex;align-items:center;gap:12px;margin-top:32px;
+  font-family:'DM Mono';font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--blue2);text-decoration:none;transition:gap .3s,color .2s;
+}
+.about-cta:hover{gap:20px;color:var(--cyan);}
+.about-cta span{font-size:16px;}
+
+/* Stats grid */
+.stats-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:2px;
+  margin-bottom:48px;
+}
+.stat-cell{
+  background:var(--s1);padding:32px;
+  border:1px solid var(--edge);
+  transition:background .3s,border-color .3s;
+}
+.stat-cell:hover{background:var(--s2);border-color:rgba(30,107,255,.25);}
+.stat-n{
+  font-family:'Archivo Black';font-size:52px;letter-spacing:-2px;line-height:1;
+  background:linear-gradient(135deg,var(--white),var(--blue2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-u{font-family:'DM Mono';font-size:10px;letter-spacing:.2em;color:var(--cyan);margin:8px 0 4px;}
+.stat-l{font-size:12px;color:var(--muted);}
+
+/* 3D viewer */
+.about-3d{
+  width:100%;height:420px;position:relative;
+  border:1px solid var(--edge);overflow:hidden;background:var(--s1);
+}
+.about-3d-canvas{width:100%;height:100%;display:block;}
+.about-3d-label{
+  position:absolute;bottom:16px;left:16px;
+  font-family:'DM Mono';font-size:9px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--dim);
+}
+
+/* ════════════════════════════════════════════
+   SERVICES — ACCORDION STYLE
+════════════════════════════════════════════ */
+#services{padding:140px 56px;position:relative;z-index:10;background:var(--bg2);}
+
+.svc-header{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-bottom:72px;
+}
+.svc-h2{font-family:'Archivo Black';font-size:clamp(48px,6vw,80px);letter-spacing:-1.5px;line-height:.95;}
+.svc-subtext{max-width:300px;color:var(--muted);font-size:13px;line-height:1.75;text-align:right;}
+
+.svc-list{border-top:1px solid var(--edge);}
+.svc-row{
+  display:grid;grid-template-columns:80px 1fr 200px 80px;
+  align-items:center;gap:0;
+  padding:32px 0;
+  border-bottom:1px solid var(--edge);
+  cursor:none;position:relative;
+  transition:padding .4s var(--ease);
+  overflow:hidden;
+}
+.svc-row::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:linear-gradient(180deg,var(--blue),var(--cyan));
+  transform:scaleY(0);transform-origin:bottom;transition:transform .4s var(--ease);
+}
+.svc-row:hover::before{transform:scaleY(1);}
+.svc-row:hover{padding-left:20px;}
+
+.svc-row-num{font-family:'DM Mono';font-size:11px;color:var(--dim);letter-spacing:.1em;}
+.svc-row-name{font-family:'Archivo Black';font-size:clamp(24px,3vw,40px);letter-spacing:-0.5px;transition:color .3s;}
+.svc-row:hover .svc-row-name{color:var(--cyan);}
+.svc-row-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;}
+.svc-row-tag{font-size:10px;padding:4px 10px;background:var(--b1);border:1px solid var(--edge);color:var(--muted);letter-spacing:.06em;}
+.svc-row-arrow{font-size:20px;text-align:right;color:var(--dim);transition:transform .3s,color .3s;}
+.svc-row:hover .svc-row-arrow{transform:translate(4px,-4px);color:var(--cyan);}
+
+.svc-desc{
+  grid-column:2/4;max-height:0;overflow:hidden;
+  transition:max-height .5s var(--ease),opacity .4s,padding .4s;
+  opacity:0;padding-top:0;
+  color:var(--muted);font-size:13px;line-height:1.8;
+}
+.svc-row.open .svc-desc{max-height:200px;opacity:1;padding-top:16px;}
+
+/* ════════════════════════════════════════════
+   PROCESS — HORIZONTAL TIMELINE
+════════════════════════════════════════════ */
+#process{padding:140px 56px;position:relative;z-index:10;}
+.process-h2{font-family:'Archivo Black';font-size:clamp(40px,5vw,68px);letter-spacing:-1px;margin-bottom:72px;}
+
+.process-track{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  position:relative;gap:0;
+}
+.process-track::before{
+  content:'';position:absolute;top:28px;left:5%;right:5%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--edge) 10%,var(--edge) 90%,transparent);
+}
+.process-step{
+  padding:0 24px;position:relative;text-align:center;
+  transition:transform .3s;
+}
+.process-step:hover{transform:translateY(-8px);}
+.process-dot{
+  width:56px;height:56px;border-radius:50%;
+  border:1px solid var(--edge);background:var(--s1);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Archivo Black';font-size:12px;letter-spacing:.08em;color:var(--blue2);
+  margin:0 auto 24px;position:relative;z-index:1;
+  transition:background .3s,border-color .3s,box-shadow .3s;
+}
+.process-step:hover .process-dot{
+  background:var(--blue);border-color:var(--blue);
+  box-shadow:0 0 28px var(--glow1);color:#fff;
+}
+.process-phase{font-family:'DM Mono';font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px;}
+.process-name{font-family:'Archivo Black';font-size:16px;margin-bottom:10px;}
+.process-body{font-size:12px;color:var(--muted);line-height:1.7;}
+
+/* ════════════════════════════════════════════
+   WORK — BENTO GRID
+════════════════════════════════════════════ */
+#work{padding:140px 56px;position:relative;z-index:10;background:var(--bg2);}
+.work-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:56px;}
+.work-h2{font-family:'Archivo Black';font-size:clamp(48px,6vw,80px);letter-spacing:-1.5px;}
+.work-all{
+  font-family:'DM Mono';font-size:11px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--blue2);text-decoration:none;display:flex;align-items:center;gap:8px;
+  transition:gap .3s,color .2s;
+}
+.work-all:hover{gap:16px;color:var(--cyan);}
+
+.bento{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:min(22vw,260px);gap:12px;}
+
+.bcard{
+  border:1px solid var(--edge);overflow:hidden;position:relative;
+  background:var(--s1);cursor:none;
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .4s;
+}
+.bcard:hover{transform:scale(1.015);box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(30,107,255,.2);border-color:rgba(30,107,255,.3);}
+.bcard.b1{grid-column:span 7;grid-row:span 2;}
+.bcard.b2{grid-column:span 5;}
+.bcard.b3{grid-column:span 5;}
+.bcard.b4{grid-column:span 4;}
+.bcard.b5{grid-column:span 4;}
+.bcard.b6{grid-column:span 4;}
+
+.bcard-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.bcard-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(3,3,10,.95) 0%,rgba(3,3,10,.2) 60%,transparent 100%);
+  transition:background .4s;
+}
+.bcard:hover .bcard-overlay{background:linear-gradient(to top,rgba(3,3,10,.98) 0%,rgba(3,3,10,.4) 60%,rgba(3,3,10,.1) 100%);}
+.bcard-info{position:absolute;bottom:0;left:0;right:0;padding:24px;transform:translateY(6px);transition:transform .4s;}
+.bcard:hover .bcard-info{transform:none;}
+.bcard-cat{font-family:'DM Mono';font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin-bottom:6px;}
+.bcard-title{font-family:'Archivo Black';font-size:clamp(16px,2.2vw,28px);letter-spacing:-.3px;margin-bottom:8px;}
+.bcard-desc{font-size:12px;color:var(--muted);line-height:1.6;max-height:0;overflow:hidden;opacity:0;transition:max-height .4s,opacity .4s;}
+.bcard:hover .bcard-desc{max-height:80px;opacity:1;}
+.bcard-arrow{
+  position:absolute;top:20px;right:20px;
+  width:36px;height:36px;border:1px solid var(--edge);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--dim);
+  transition:background .3s,border-color .3s,color .3s,transform .3s;
+}
+.bcard:hover .bcard-arrow{background:var(--blue);border-color:var(--blue);color:#fff;transform:rotate(45deg);}
+
+/* ════════════════════════════════════════════
+   TESTIMONIALS
+════════════════════════════════════════════ */
+#testimonials{padding:140px 56px;position:relative;z-index:10;}
+.testi-h2{font-family:'Archivo Black';font-size:clamp(40px,5vw,64px);letter-spacing:-1px;margin-bottom:72px;}
+
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.tcard{
+  background:var(--s1);border:1px solid var(--edge);padding:40px;
+  position:relative;transition:border-color .3s,background .3s;
+}
+.tcard:hover{border-color:rgba(30,107,255,.3);background:var(--s2);}
+.tcard-quote{
+  font-size:48px;font-family:'Archivo Black';line-height:.7;
+  color:var(--blue);opacity:.25;margin-bottom:16px;
+}
+.tcard-body{font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:28px;font-weight:300;}
+.tcard-body em{color:var(--white);font-style:normal;}
+.tcard-author{display:flex;align-items:center;gap:14px;}
+.tcard-avatar{
+  width:44px;height:44px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Archivo Black';font-size:14px;flex-shrink:0;
+}
+.tcard-name{font-weight:500;font-size:14px;}
+.tcard-role{font-family:'DM Mono';font-size:10px;color:var(--dim);letter-spacing:.08em;}
+.tcard-stars{font-size:11px;color:var(--cyan);margin-top:4px;letter-spacing:2px;}
+
+/* ════════════════════════════════════════════
+   TEAM
+════════════════════════════════════════════ */
+#team{padding:140px 56px;position:relative;z-index:10;background:var(--bg2);}
+.team-h2{font-family:'Archivo Black';font-size:clamp(40px,5vw,64px);letter-spacing:-1px;margin-bottom:72px;}
+
+.team-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.tmember{cursor:none;position:relative;overflow:hidden;border:1px solid var(--edge);background:var(--s1);transition:border-color .3s;}
+.tmember:hover{border-color:rgba(30,107,255,.3);}
+
+.tmember-visual{
+  height:260px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--s1),var(--b1));
+}
+.tmember-bg{position:absolute;inset:0;background:linear-gradient(135deg,#080820,#030310);}
+.tmember-canvas{position:absolute;inset:0;width:100%;height:100%;}
+.tmember-initial{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-family:'Archivo Black';font-size:72px;letter-spacing:-2px;
+  color:rgba(255,255,255,.06);z-index:0;user-select:none;
+}
+
+.tmember-info{padding:24px;}
+.tmember-name{font-family:'Archivo Black';font-size:18px;margin-bottom:4px;}
+.tmember-title{font-family:'DM Mono';font-size:10px;letter-spacing:.12em;color:var(--cyan);text-transform:uppercase;margin-bottom:12px;}
+.tmember-bio{font-size:12px;color:var(--muted);line-height:1.65;}
+
+/* ════════════════════════════════════════════
+   CONTACT
+════════════════════════════════════════════ */
+#contact{
+  padding:160px 56px;position:relative;z-index:10;
+  overflow:hidden;
+}
+.contact-glow{
+  position:absolute;top:50%;left:50%;
+  width:800px;height:800px;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(30,107,255,.1) 0%,transparent 65%);
+  pointer-events:none;animation:pulseGlow 5s ease infinite;
+}
+@keyframes pulseGlow{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.7;}50%{transform:translate(-50%,-50%) scale(1.2);opacity:1;}}
+
+.contact-inner{max-width:900px;margin:0 auto;text-align:center;position:relative;}
+.contact-eyebrow{justify-content:center;margin-bottom:28px;}
+.contact-eyebrow::before{display:none;}
+.contact-h2{
+  font-family:'Archivo Black';font-size:clamp(60px,10vw,140px);
+  line-height:.88;letter-spacing:-3px;margin-bottom:28px;
+}
+.contact-h2 .ghost{color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.12);}
+.contact-h2 .solid{display:block;}
+.contact-sub{color:var(--muted);font-size:15px;line-height:1.75;max-width:480px;margin:0 auto 56px;font-weight:300;}
+
+.contact-form{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  max-width:640px;margin:0 auto 40px;text-align:left;
+}
+.form-group{display:flex;flex-direction:column;gap:8px;}
+.form-group.full{grid-column:span 2;}
+.form-label{font-family:'DM Mono';font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);}
+.form-input,.form-textarea{
+  background:var(--s1);border:1px solid var(--edge);
+  color:var(--white);font-family:'Archivo',sans-serif;font-size:14px;
+  padding:14px 16px;outline:none;transition:border-color .2s,background .2s;
+  cursor:none;resize:none;
+}
+.form-input:focus,.form-textarea:focus{border-color:var(--blue);background:var(--s2);}
+.form-textarea{min-height:100px;}
+.form-submit{
+  grid-column:span 2;
+  font-family:'Archivo Black';font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--bg);background:var(--white);border:none;
+  padding:18px;cursor:none;
+  transition:background .25s,box-shadow .25s;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);
+}
+.form-submit:hover{background:var(--cyan);box-shadow:0 0 48px var(--glow2);}
+
+.contact-socials{display:flex;gap:12px;justify-content:center;}
+.csoc{
+  display:flex;align-items:center;gap:8px;
+  padding:12px 24px;background:var(--s1);border:1px solid var(--edge);
+  color:var(--muted);text-decoration:none;font-family:'DM Mono';
+  font-size:10px;letter-spacing:.12em;text-transform:uppercase;cursor:none;
+  transition:all .25s;
+}
+.csoc:hover{border-color:var(--blue);color:var(--blue2);background:rgba(30,107,255,.07);}
+
+/* ════════════════════════════════════════════
+   FOOTER
+════════════════════════════════════════════ */
+footer{
+  padding:24px 56px;border-top:1px solid var(--edge);
+  display:flex;justify-content:space-between;align-items:center;
+  position:relative;z-index:10;background:rgba(3,3,10,.98);
+}
+.footer-logo{font-family:'Archivo Black';font-size:14px;letter-spacing:5px;color:var(--dim);}
+.footer-copy{font-family:'DM Mono';font-size:10px;color:var(--dim);letter-spacing:.1em;}
+.footer-up{
+  font-family:'DM Mono';font-size:10px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--blue2);text-decoration:none;
+  display:flex;align-items:center;gap:6px;transition:color .2s;
+}
+.footer-up:hover{color:var(--cyan);}
+
+/* scrollbar */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--blue);}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════ */
+@media(max-width:1024px){
+  #about{grid-template-columns:1fr;gap:60px;}
+  .about-left{padding-right:0;border-right:none;border-bottom:1px solid var(--edge);padding-bottom:60px;}
+  .about-right{padding-left:0;}
+  .testi-grid,.team-grid{grid-template-columns:repeat(2,1fr);}
+  .bcard.b1{grid-column:span 12;}
+  .bcard.b2,.bcard.b3{grid-column:span 6;}
+  .bcard.b4,.bcard.b5,.bcard.b6{grid-column:span 4;}
+  .process-track{grid-template-columns:repeat(3,1fr);}
+  .process-step:nth-child(4),.process-step:nth-child(5){margin-top:48px;}
+}
+@media(max-width:768px){
+  nav,#hero,#about,#services,#work,#process,#testimonials,#team,#contact,footer{padding-left:20px;padding-right:20px;}
+  .nav-center{display:none;}
+  .testi-grid,.team-grid{grid-template-columns:1fr;}
+  .bcard.b1,.bcard.b2,.bcard.b3,.bcard.b4,.bcard.b5,.bcard.b6{grid-column:span 12;}
+  .process-track{grid-template-columns:1fr 1fr;}
+  .contact-form{grid-template-columns:1fr;}
+  .form-group.full,.form-submit{grid-column:span 1;}
+  .svc-row{grid-template-columns:60px 1fr;gap:8px;}
+  .svc-row-tags,.svc-row-arrow{display:none;}
+  .hero-counter{display:none;}
+  .hero-bottom{flex-direction:column;align-items:flex-start;gap:32px;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .svc-header,.work-head{flex-direction:column;align-items:flex-start;gap:16px;}
+  .svc-subtext{text-align:left;}
+}
+</style>
+</head>
+<body>
+
+<!-- Global elements -->
+<div id="C"><div id="Cdot"></div><div id="Cring"></div><div id="Ctext">VIEW</div></div>
+<canvas id="glbg"></canvas>
+<div class="noise"></div>
+<div class="vignette"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo"><span class="nav-logo-dot"></span>VOID</a>
+  <ul class="nav-center">
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#team">Team</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <button class="nav-btn">Start a Project</button>
+</nav>
+
+<!-- ─── HERO ──────────────────────────────────── -->
+<section id="hero">
+  <div class="hero-lines">
+    <div class="hero-line"></div>
+    <div class="hero-line"></div>
+    <div class="hero-line"></div>
+  </div>
+
+  <div class="hero-tag"><div class="hero-tag-line"></div><div class="hero-tag-dot"></div>Digital Agency · Est. 2020</div>
+
+  <h1 class="hero-headline">
+    <span class="word w1"><span>WE</span></span>
+    <span class="word w2"><span>CRAFT</span></span>
+    <span class="word w3"><span>DIGITAL</span></span>
+    <span class="word w4"><span>WORLDS</span></span>
+  </h1>
+
+  <div class="hero-bottom">
+    <p class="hero-desc">
+      VOID Studio is a <strong>forward-thinking digital agency</strong> specialising in brand systems, immersive web experiences, motion design, and strategic digital transformation.
+    </p>
+    <div class="hero-actions">
+      <a href="#work" class="hero-cta-main">See Our Work →</a>
+      <div class="hero-scroll">
+        <div class="hero-scroll-track"></div>
+        Scroll
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-counter">
+    <div class="hero-counter-num">120+</div>
+    <div>projects</div>
+    <div>delivered</div>
+  </div>
+</section>
+
+<!-- ─── CLIENTS ───────────────────────────────── -->
+<div id="clients">
+  <div class="clients-inner">
+    <div class="clients-label">Trusted by</div>
+    <div class="clients-track-wrap">
+      <div class="clients-track">
+        <div class="client-item"><span class="client-sep"></span>NEXUS CORP</div>
+        <div class="client-item"><span class="client-sep"></span>ORBIT LABS</div>
+        <div class="client-item"><span class="client-sep"></span>PRISM CO</div>
+        <div class="client-item"><span class="client-sep"></span>FLUX SYSTEMS</div>
+        <div class="client-item"><span class="client-sep"></span>AXON GROUP</div>
+        <div class="client-item"><span class="client-sep"></span>NOVA FINTECH</div>
+        <div class="client-item"><span class="client-sep"></span>STRATA AI</div>
+        <div class="client-item"><span class="client-sep"></span>ECHO MEDIA</div>
+        <!-- repeat -->
+        <div class="client-item"><span class="client-sep"></span>NEXUS CORP</div>
+        <div class="client-item"><span class="client-sep"></span>ORBIT LABS</div>
+        <div class="client-item"><span class="client-sep"></span>PRISM CO</div>
+        <div class="client-item"><span class="client-sep"></span>FLUX SYSTEMS</div>
+        <div class="client-item"><span class="client-sep"></span>AXON GROUP</div>
+        <div class="client-item"><span class="client-sep"></span>NOVA FINTECH</div>
+        <div class="client-item"><span class="client-sep"></span>STRATA AI</div>
+        <div class="client-item"><span class="client-sep"></span>ECHO MEDIA</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── ABOUT ─────────────────────────────────── -->
+<section id="about">
+  <div class="about-left reveal-l">
+    <div class="section-eyebrow">About the studio</div>
+    <h2 class="about-h2">
+      We don't<br>follow trends.<br>
+      <span class="hl">We</span> <span class="hb">set them.</span>
+    </h2>
+    <p class="about-p">VOID Studio was born from a simple belief: <strong>digital should be extraordinary.</strong> We are a collective of designers, engineers, and strategists united by a relentless pursuit of craft.</p>
+    <p class="about-p">From emerging startups to global enterprises, we partner with brands who understand that <strong>the internet is the most powerful canvas in history</strong> — and refuse to waste it.</p>
+    <a href="#work" class="about-cta">Explore our work <span>→</span></a>
+  </div>
+  <div class="about-right reveal-r">
+    <div class="stats-grid">
+      <div class="stat-cell"><div class="stat-n">120+</div><div class="stat-u">Projects</div><div class="stat-l">Shipped across 14 countries</div></div>
+      <div class="stat-cell"><div class="stat-n">4.9</div><div class="stat-u">Client Rating</div><div class="stat-l">Average across all engagements</div></div>
+      <div class="stat-cell"><div class="stat-n">98%</div><div class="stat-u">Retention</div><div class="stat-l">Clients who come back for more</div></div>
+      <div class="stat-cell"><div class="stat-n">5yr</div><div class="stat-u">Experience</div><div class="stat-l">Building the web's future since 2020</div></div>
+    </div>
+    <div class="about-3d">
+      <canvas class="about-3d-canvas" id="about3dCanvas"></canvas>
+      <div class="about-3d-label">// interactive · drag to rotate</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── SERVICES ──────────────────────────────── -->
+<section id="services">
+  <div class="svc-header reveal">
+    <h2 class="svc-h2">What we<br>do best</h2>
+    <p class="svc-subtext">Four disciplines. One unified vision. Delivering digital excellence at every touchpoint.</p>
+  </div>
+
+  <div class="svc-list">
+    <div class="svc-row reveal" onclick="toggleSvc(this)">
+      <div class="svc-row-num">01</div>
+      <div class="svc-row-name">Web Design & Development</div>
+      <div class="svc-desc">We build pixel-perfect, performance-obsessed web products — from marketing sites to complex SaaS platforms. Every line of code is intentional, every interaction deliberate.</div>
+      <div class="svc-row-tags"><span class="svc-row-tag">React</span><span class="svc-row-tag">WebGL</span><span class="svc-row-tag">Performance</span></div>
+      <div class="svc-row-arrow">↗</div>
+    </div>
+    <div class="svc-row reveal" style="transition-delay:.1s" onclick="toggleSvc(this)">
+      <div class="svc-row-num">02</div>
+      <div class="svc-row-name">Brand Identity & Strategy</div>
+      <div class="svc-desc">Your brand is more than a logo — it's a living system. We craft identities that communicate clearly, differentiate sharply, and age gracefully across every medium.</div>
+      <div class="svc-row-tags"><span class="svc-row-tag">Logo</span><span class="svc-row-tag">Systems</span><span class="svc-row-tag">Guidelines</span></div>
+      <div class="svc-row-arrow">↗</div>
+    </div>
+    <div class="svc-row reveal" style="transition-delay:.2s" onclick="toggleSvc(this)">
+      <div class="svc-row-num">03</div>
+      <div class="svc-row-name">Motion & 3D Experiences</div>
+      <div class="svc-desc">We transform ideas into immersive spatial experiences. From WebGL scenes to product configurators to motion-driven storytelling — we bring depth to the flat web.</div>
+      <div class="svc-row-tags"><span class="svc-row-tag">Three.js</span><span class="svc-row-tag">GSAP</span><span class="svc-row-tag">Cinema4D</span></div>
+      <div class="svc-row-arrow">↗</div>
+    </div>
+    <div class="svc-row reveal" style="transition-delay:.3s" onclick="toggleSvc(this)">
+      <div class="svc-row-num">04</div>
+      <div class="svc-row-name">Digital Strategy & Consulting</div>
+      <div class="svc-desc">Before we design a single pixel, we think deeply about your goals. Our strategy practice ensures every creative decision is grounded in business reality and user truth.</div>
+      <div class="svc-row-tags"><span class="svc-row-tag">UX Research</span><span class="svc-row-tag">Analytics</span><span class="svc-row-tag">Roadmapping</span></div>
+      <div class="svc-row-arrow">↗</div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── PROCESS ───────────────────────────────── -->
+<section id="process">
+  <div class="section-eyebrow reveal">How we work</div>
+  <h2 class="process-h2 reveal">Our process</h2>
+  <div class="process-track">
+    <div class="process-step reveal"><div class="process-dot">01</div><div class="process-phase">Discover</div><div class="process-name">Deep Dive</div><p class="process-body">We immerse ourselves in your world — your market, your users, your goals — before forming any opinions.</p></div>
+    <div class="process-step reveal" style="transition-delay:.1s"><div class="process-dot">02</div><div class="process-phase">Define</div><div class="process-name">Strategy</div><p class="process-body">We synthesize discovery into a sharp creative brief, success metrics, and a clear project roadmap.</p></div>
+    <div class="process-step reveal" style="transition-delay:.2s"><div class="process-dot">03</div><div class="process-phase">Design</div><div class="process-name">Craft</div><p class="process-body">Our designers and engineers work in tight loops — prototyping, testing, and refining until it's exactly right.</p></div>
+    <div class="process-step reveal" style="transition-delay:.3s"><div class="process-dot">04</div><div class="process-phase">Deploy</div><div class="process-name">Launch</div><p class="process-body">We handle everything from QA to production deployment, ensuring a smooth, performant go-live every time.</p></div>
+    <div class="process-step reveal" style="transition-delay:.4s"><div class="process-dot">05</div><div class="process-phase">Grow</div><div class="process-name">Evolve</div><p class="process-body">Post-launch, we track, learn, and iterate. Your digital product should get better every single month.</p></div>
+  </div>
+</section>
+
+<!-- ─── WORK ──────────────────────────────────── -->
+<section id="work">
+  <div class="work-head">
+    <h2 class="work-h2 reveal">Selected work</h2>
+    <a href="#" class="work-all reveal">View all projects →</a>
+  </div>
+  <div class="bento">
+    <div class="bcard b1 reveal"><canvas class="bcard-canvas" id="bc1"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">Fintech · Brand + Web</div><div class="bcard-title">NEXUS — Next-gen finance platform</div><div class="bcard-desc">Full brand system, design language, and a high-performance React application for 50K+ daily active users.</div></div></div>
+    <div class="bcard b2 reveal" style="transition-delay:.1s"><canvas class="bcard-canvas" id="bc2"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">Product · 3D Viz</div><div class="bcard-title">ORBIT — Product launch experience</div><div class="bcard-desc">Interactive 3D product showcase.</div></div></div>
+    <div class="bcard b3 reveal" style="transition-delay:.2s"><canvas class="bcard-canvas" id="bc3"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">Identity · Strategy</div><div class="bcard-title">PRISM — Studio rebrand</div><div class="bcard-desc">Complete visual identity refresh.</div></div></div>
+    <div class="bcard b4 reveal" style="transition-delay:.3s"><canvas class="bcard-canvas" id="bc4"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">SaaS · Dashboard</div><div class="bcard-title">FLUX — Analytics</div></div></div>
+    <div class="bcard b5 reveal" style="transition-delay:.4s"><canvas class="bcard-canvas" id="bc5"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">Motion · Campaign</div><div class="bcard-title">ECHO — Brand film</div></div></div>
+    <div class="bcard b6 reveal" style="transition-delay:.5s"><canvas class="bcard-canvas" id="bc6"></canvas><div class="bcard-overlay"></div><div class="bcard-arrow">↗</div><div class="bcard-info"><div class="bcard-cat">Web · E-comm</div><div class="bcard-title">STRATA — Store</div></div></div>
+  </div>
+</section>
+
+<!-- ─── TESTIMONIALS ──────────────────────────── -->
+<section id="testimonials">
+  <div class="section-eyebrow reveal">Client voices</div>
+  <h2 class="testi-h2 reveal">What our<br>clients say</h2>
+  <div class="testi-grid">
+    <div class="tcard reveal">
+      <div class="tcard-quote">"</div>
+      <p class="tcard-body">VOID didn't just build us a website — they built us <em>a platform that converts</em>. Our lead volume tripled in the first quarter post-launch. Absolutely extraordinary work.</p>
+      <div class="tcard-author"><div class="tcard-avatar">SA</div><div><div class="tcard-name">Sofia Andersson</div><div class="tcard-role">CEO, NEXUS CORP</div><div class="tcard-stars">★★★★★</div></div></div>
+    </div>
+    <div class="tcard reveal" style="transition-delay:.1s">
+      <div class="tcard-quote">"</div>
+      <p class="tcard-body">The 3D product launch VOID created for us generated <em>2.4M impressions in 48 hours</em>. Their ability to marry technical depth with visual beauty is unmatched in the industry.</p>
+      <div class="tcard-author"><div class="tcard-avatar">MK</div><div><div class="tcard-name">Marcus Klein</div><div class="tcard-role">CMO, ORBIT LABS</div><div class="tcard-stars">★★★★★</div></div></div>
+    </div>
+    <div class="tcard reveal" style="transition-delay:.2s">
+      <div class="tcard-quote">"</div>
+      <p class="tcard-body">Working with VOID is like having a world-class in-house team. They're <em>proactive, brutally honest, and deeply talented</em>. Our brand has never looked better or performed stronger.</p>
+      <div class="tcard-author"><div class="tcard-avatar">RL</div><div><div class="tcard-name">Rachel Liu</div><div class="tcard-role">Founder, PRISM CO</div><div class="tcard-stars">★★★★★</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TEAM ──────────────────────────────────── -->
+<section id="team">
+  <div class="section-eyebrow reveal">The people</div>
+  <h2 class="team-h2 reveal">Meet the<br>team</h2>
+  <div class="team-grid">
+    <div class="tmember reveal"><div class="tmember-visual"><div class="tmember-bg"></div><canvas class="tmember-canvas" id="tm1"></canvas><div class="tmember-initial">AV</div></div><div class="tmember-info"><div class="tmember-name">Alex Vega</div><div class="tmember-title">Founder & Creative Director</div><p class="tmember-bio">10+ years crafting digital brands. Ex-IDEO, ex-Google. Obsessed with the intersection of design and engineering.</p></div></div>
+    <div class="tmember reveal" style="transition-delay:.1s"><div class="tmember-visual"><div class="tmember-bg"></div><canvas class="tmember-canvas" id="tm2"></canvas><div class="tmember-initial">JN</div></div><div class="tmember-info"><div class="tmember-name">Jamie Nakamura</div><div class="tmember-title">Head of Engineering</div><p class="tmember-bio">Full-stack architect who speaks both React and Three.js fluently. Builds things that are as beautiful under the hood as on screen.</p></div></div>
+    <div class="tmember reveal" style="transition-delay:.2s"><div class="tmember-visual"><div class="tmember-bg"></div><canvas class="tmember-canvas" id="tm3"></canvas><div class="tmember-initial">SR</div></div><div class="tmember-info"><div class="tmember-name">Sam Rivera</div><div class="tmember-title">Lead Motion Designer</div><p class="tmember-bio">Makes static things move with purpose. Specialises in WebGL, GSAP, and Cinema4D. Formerly at Framestore.</p></div></div>
+    <div class="tmember reveal" style="transition-delay:.3s"><div class="tmember-visual"><div class="tmember-bg"></div><canvas class="tmember-canvas" id="tm4"></canvas><div class="tmember-initial">PO</div></div><div class="tmember-info"><div class="tmember-name">Priya Osei</div><div class="tmember-title">Strategy & Growth</div><p class="tmember-bio">Turns creative ambition into measurable results. Data-driven, client-obsessed, and the reason our projects always launch on time.</p></div></div>
+  </div>
+</section>
+
+<!-- ─── CONTACT ───────────────────────────────── -->
+<section id="contact">
+  <div class="contact-glow"></div>
+  <div class="contact-inner">
+    <div class="section-eyebrow contact-eyebrow reveal">Let's build something</div>
+    <h2 class="contact-h2 reveal">
+      <span class="ghost">MAKE</span>
+      <span class="solid">CONTACT</span>
+    </h2>
+    <p class="contact-sub reveal">Have a vision? We'd love to help shape it. Tell us about your project and we'll get back to you within 24 hours.</p>
+
+    <form class="contact-form reveal" onsubmit="return false">
+      <div class="form-group"><label class="form-label">Your name</label><input class="form-input" type="text" placeholder="Alex Johnson" /></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" placeholder="alex@company.com" /></div>
+      <div class="form-group"><label class="form-label">Company</label><input class="form-input" type="text" placeholder="Your company name" /></div>
+      <div class="form-group"><label class="form-label">Budget range</label>
+        <select class="form-input" style="appearance:none">
+          <option>$10k – $25k</option><option>$25k – $50k</option><option>$50k – $100k</option><option>$100k+</option>
+        </select>
+      </div>
+      <div class="form-group full"><label class="form-label">Tell us about your project</label><textarea class="form-textarea" placeholder="What are you building? What's the challenge? What does success look like?"></textarea></div>
+      <button class="form-submit">Send Message →</button>
+    </form>
+
+    <div class="contact-socials reveal">
+      <a href="mailto:hello@voidstudio.com" class="csoc">✉ hello@voidstudio.com</a>
+      <a href="#" class="csoc">⌥ GitHub</a>
+      <a href="#" class="csoc">⬡ LinkedIn</a>
+      <a href="#" class="csoc">✦ Dribbble</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">VOID</div>
+  <div class="footer-copy">© 2025 VOID STUDIO · All rights reserved</div>
+  <a href="#hero" class="footer-up">↑ Back to top</a>
+</footer>
+
+<!-- ════════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ── CURSOR ─────────────────────────────────── */
+const C=document.getElementById('C');
+const Cdot=document.getElementById('Cdot');
+const Cring=document.getElementById('Cring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;C.style.left=mx+'px';C.style.top=my+'px';});
+(function ar(){rx+=(mx-rx)*.09;ry+=(my-ry)*.09;Cring.style.left=rx+'px';Cring.style.top=ry+'px';requestAnimationFrame(ar);})();
+document.querySelectorAll('a,button,.bcard,.tmember,.svc-row,.tcard').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('cursor-hover'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('cursor-hover'));
+});
+
+/* ── NAV SCROLL ─────────────────────────────── */
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>{nav.classList.toggle('scrolled',window.scrollY>60);});
+
+/* ── SCROLL REVEAL ──────────────────────────── */
+const ro=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on');});},{threshold:0.1});
+document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el=>ro.observe(el));
+
+/* ── SERVICE ACCORDION ──────────────────────── */
+function toggleSvc(row){row.classList.toggle('open');}
+
+/* ── GLOBAL THREE.JS BACKGROUND ─────────────── */
+(function(){
+  const cv=document.getElementById('glbg');
+  const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:false});
+  r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  r.setSize(innerWidth,innerHeight);
+  r.setClearColor(0,0);
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,200);
+  cam.position.z=8;
+
+  // Particle system
+  const N=2500;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(N*3);
+  const vel=new Float32Array(N*3);
+  for(let i=0;i<N;i++){
+    pos[i*3]=(Math.random()-0.5)*40;
+    pos[i*3+1]=(Math.random()-0.5)*40;
+    pos[i*3+2]=(Math.random()-0.5)*20;
+    vel[i*3]=(Math.random()-.5)*.004;
+    vel[i*3+1]=(Math.random()-.5)*.004;
+    vel[i*3+2]=0;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const mat=new THREE.PointsMaterial({color:0x1e6bff,size:.035,transparent:true,opacity:.5});
+  const pts=new THREE.Points(geo,mat);
+  scene.add(pts);
+
+  // Wireframe connection-like plane
+  const planeMat=new THREE.MeshBasicMaterial({color:0x1e6bff,wireframe:true,transparent:true,opacity:.025});
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(30,30,20,20),planeMat);
+  plane.rotation.x=-Math.PI/6;
+  plane.position.z=-4;
+  scene.add(plane);
+
+  // Large dim sphere
+  const sphMat=new THREE.MeshBasicMaterial({color:0x0a2060,wireframe:true,transparent:true,opacity:.04});
+  const sph=new THREE.Mesh(new THREE.IcosahedronGeometry(5,2),sphMat);
+  scene.add(sph);
+
+  let t=0;
+  let smx=0,smy=0;
+  document.addEventListener('mousemove',e=>{smx=(e.clientX/innerWidth-.5)*2;smy=(e.clientY/innerHeight-.5)*2;});
+
+  function tick(){
+    requestAnimationFrame(tick);
+    t+=.004;
+    const pa=geo.attributes.position.array;
+    for(let i=0;i<N;i++){
+      pa[i*3]+=vel[i*3];pa[i*3+1]+=vel[i*3+1];
+      if(pa[i*3]>20)pa[i*3]=-20;if(pa[i*3]<-20)pa[i*3]=20;
+      if(pa[i*3+1]>20)pa[i*3+1]=-20;if(pa[i*3+1]<-20)pa[i*3+1]=20;
+    }
+    geo.attributes.position.needsUpdate=true;
+    pts.rotation.z=t*.015;
+    sph.rotation.y=t*.04;sph.rotation.x=t*.025;
+    plane.rotation.z=t*.01;
+    cam.position.x+=(smx*.8-cam.position.x)*.025;
+    cam.position.y+=(-smy*.5-cam.position.y)*.025;
+    cam.lookAt(0,0,0);
+    r.render(scene,cam);
+  }
+  tick();
+  window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);});
+})();
+
+/* ── ABOUT 3D ───────────────────────────────── */
+(function(){
+  const cv=document.getElementById('about3dCanvas');
+  if(!cv)return;
+  const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const p=cv.parentElement;
+  r.setSize(p.offsetWidth,p.offsetHeight);
+  r.setClearColor(0,0);
+  const s=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(55,p.offsetWidth/p.offsetHeight,.1,100);
+  cam.position.z=4.5;
+
+  const al=new THREE.AmbientLight(0xffffff,.15);s.add(al);
+  const pl1=new THREE.PointLight(0x1e6bff,3,20);pl1.position.set(3,3,4);s.add(pl1);
+  const pl2=new THREE.PointLight(0x00e5ff,2,14);pl2.position.set(-3,-2,2);s.add(pl2);
+
+  // Torus knot
+  const tkg=new THREE.TorusKnotGeometry(.9,.28,120,16);
+  const tkm=new THREE.MeshPhongMaterial({color:0x0a1a4a,emissive:0x001a88,emissiveIntensity:.5,shininess:150,transparent:true,opacity:.9});
+  const tk=new THREE.Mesh(tkg,tkm);
+  s.add(tk);
+  const tkw=new THREE.Mesh(tkg.clone(),new THREE.MeshBasicMaterial({color:0x1e6bff,wireframe:true,transparent:true,opacity:.3}));
+  s.add(tkw);
+
+  // Orbiting ring
+  const rg=new THREE.TorusGeometry(2,.006,6,100);
+  const ring=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:.4}));
+  ring.rotation.x=1.2;
+  s.add(ring);
+  const ring2=new THREE.Mesh(new THREE.TorusGeometry(2.4,.004,6,100),new THREE.MeshBasicMaterial({color:0x1e6bff,transparent:true,opacity:.25}));
+  s.add(ring2);
+
+  // Particles
+  const pN=500;const pg=new THREE.BufferGeometry();const pp=new Float32Array(pN*3);
+  for(let i=0;i<pN*3;i++)pp[i]=(Math.random()-.5)*8;
+  pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+  s.add(new THREE.Points(pg,new THREE.PointsMaterial({color:0x1e6bff,size:.04,transparent:true,opacity:.5})));
+
+  // Mouse drag
+  let isDrag=false,lastMx=0,lastMy=0,rotX=0,rotY=0,targetX=0,targetY=0;
+  p.addEventListener('mousedown',e=>{isDrag=true;lastMx=e.clientX;lastMy=e.clientY;});
+  window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;targetY+=(e.clientX-lastMx)*.008;targetX+=(e.clientY-lastMy)*.008;lastMx=e.clientX;lastMy=e.clientY;});
+
+  let t=0;
+  function tick(){
+    requestAnimationFrame(tick);t+=.007;
+    rotX+=(targetX-rotX)*.08;rotY+=(targetY-rotY)*.08;
+    tk.rotation.x=t+rotX;tk.rotation.y=t*.7+rotY;
+    tkw.rotation.copy(tk.rotation);
+    ring.rotation.z=t*.4;ring2.rotation.y=t*.3;ring2.rotation.x=t*.15;
+    pl1.position.x=Math.sin(t)*3;pl1.position.y=Math.cos(t*.7)*2;
+    r.render(s,cam);
+  }
+  tick();
+
+  const ro2=new ResizeObserver(()=>{r.setSize(p.offsetWidth,p.offsetHeight);cam.aspect=p.offsetWidth/p.offsetHeight;cam.updateProjectionMatrix();});
+  ro2.observe(p);
+})();
+
+/* ── WORK BENTO CARDS 3D ───────────────────── */
+const bentoConfigs=[
+  {id:'bc1',geo:()=>new THREE.IcosahedronGeometry(1,1),c1:0x1e6bff,c2:0x00e5ff,bg:0x03081e},
+  {id:'bc2',geo:()=>new THREE.TorusKnotGeometry(.6,.18,80,12),c1:0x00e5ff,c2:0x1e6bff,bg:0x020e12},
+  {id:'bc3',geo:()=>new THREE.OctahedronGeometry(.9,0),c1:0x4a8dff,c2:0x0030cc,bg:0x05030a},
+  {id:'bc4',geo:()=>new THREE.DodecahedronGeometry(.85,0),c1:0x00aaff,c2:0x002288,bg:0x030810},
+  {id:'bc5',geo:()=>new THREE.TorusGeometry(.8,.3,12,50),c1:0x2080ff,c2:0x00e5ff,bg:0x050312},
+  {id:'bc6',geo:()=>new THREE.ConeGeometry(.8,1.6,6),c1:0x1e6bff,c2:0x80f0ff,bg:0x030a08},
+];
+bentoConfigs.forEach(cfg=>{
+  const cv=document.getElementById(cfg.id);
+  if(!cv)return;
+  const parent=cv.closest('.bcard');
+  const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  r.setSize(parent.offsetWidth||300,parent.offsetHeight||200);
+  r.setClearColor(cfg.bg,.8);
+  const s=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(60,parent.offsetWidth/parent.offsetHeight,.1,50);
+  cam.position.z=3;
+  const al=new THREE.AmbientLight(0xffffff,.1);s.add(al);
+  const pl=new THREE.PointLight(cfg.c1,3,15);pl.position.set(2,2,3);s.add(pl);
+  const pl2=new THREE.PointLight(cfg.c2,2,10);pl2.position.set(-2,-1,1);s.add(pl2);
+  const geo=cfg.geo();
+  const mat=new THREE.MeshPhongMaterial({color:cfg.c1,emissive:cfg.c2,emissiveIntensity:.15,shininess:120,transparent:true,opacity:.8});
+  const mesh=new THREE.Mesh(geo,mat);
+  const wire=new THREE.Mesh(geo.clone(),new THREE.MeshBasicMaterial({color:cfg.c1,wireframe:true,transparent:true,opacity:.25}));
+  s.add(mesh);s.add(wire);
+  let hovered=false,targetRX=0,targetRY=0;
+  parent.addEventListener('mouseenter',()=>hovered=true);
+  parent.addEventListener('mouseleave',()=>{hovered=false;targetRX=0;targetRY=0;});
+  parent.addEventListener('mousemove',e=>{
+    if(!hovered)return;
+    const rect=parent.getBoundingClientRect();
+    targetRX=((e.clientY-rect.top)/rect.height-.5)*1.2;
+    targetRY=((e.clientX-rect.left)/rect.width-.5)*1.2;
+  });
+  let t=0;
+  (function tick(){
+    requestAnimationFrame(tick);t+=.007;
+    mesh.rotation.y+=(targetRY+(t)-mesh.rotation.y)*.05;
+    mesh.rotation.x+=(targetRX-(t*.3)-mesh.rotation.x)*.05;
+    wire.rotation.copy(mesh.rotation);
+    pl.position.x=Math.sin(t)*2;
+    r.render(s,cam);
+  })();
+});
+
+/* ── TEAM MEMBER 3D ─────────────────────────── */
+const teamColors=[[0x1e6bff,0x00e5ff],[0x0050dd,0x4a8dff],[0x00aacc,0x80f0ff],[0x2244cc,0x00e5ff]];
+['tm1','tm2','tm3','tm4'].forEach((id,i)=>{
+  const cv=document.getElementById(id);
+  if(!cv)return;
+  const p=cv.parentElement;
+  const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  r.setSize(p.offsetWidth||200,p.offsetHeight||260);
+  r.setClearColor(0,0);
+  const s=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(60,p.offsetWidth/p.offsetHeight,.1,50);
+  cam.position.z=3.5;
+  s.add(new THREE.AmbientLight(0xffffff,.1));
+  const pl=new THREE.PointLight(teamColors[i][0],2,12);pl.position.set(2,2,3);s.add(pl);
+  const pl2=new THREE.PointLight(teamColors[i][1],1.5,8);pl2.position.set(-2,-1,1);s.add(pl2);
+  const geos=[new THREE.IcosahedronGeometry(.7,1),new THREE.OctahedronGeometry(.8,0),new THREE.TorusGeometry(.6,.2,8,30),new THREE.DodecahedronGeometry(.75,0)];
+  const geo=geos[i];
+  const mat=new THREE.MeshPhongMaterial({color:teamColors[i][0],emissive:teamColors[i][1],emissiveIntensity:.2,wireframe:false,shininess:100,transparent:true,opacity:.7});
+  const mesh=new THREE.Mesh(geo,mat);
+  const wire=new THREE.Mesh(geo.clone(),new THREE.MeshBasicMaterial({color:teamColors[i][0],wireframe:true,transparent:true,opacity:.3}));
+  s.add(mesh);s.add(wire);
+  let t=i*2;
+  (function tick(){requestAnimationFrame(tick);t+=.008;mesh.rotation.y=t;mesh.rotation.x=t*.4;wire.rotation.copy(mesh.rotation);r.render(s,cam);})();
+});
+
+/* ── PARALLAX HERO ──────────────────────────── */
+const hw=document.querySelector('.hero-headline');
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  if(hw)hw.style.transform=`translateY(${y*.1}px)`;
+});
+</script>
+</body>
+</html>
